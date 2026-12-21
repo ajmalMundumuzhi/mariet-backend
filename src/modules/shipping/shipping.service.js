@@ -1,7 +1,7 @@
 ﻿const mongoose = require("mongoose");
 const repository = require("./shipping.repository");
 const ProductVariant = require("../../models/ProductVariant");
-const { BASE_CURRENCY } = require("../../utils/money");
+
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -83,14 +83,17 @@ async function loadWithPrimary() {
   return { countries, primary };
 }
 
-function assertBaseCurrency(currency) {
-  if (currency !== BASE_CURRENCY) {
-    throw createError(
-      `The primary currency must be ${BASE_CURRENCY}. ` +
-      `The first country you add sets the store's primary currency, ` +
-      `so add a country that uses ${BASE_CURRENCY} first.`
-    );
+function validateCurrency(code) {
+  const value = String(code || "").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(value) || !Intl.supportedValuesOf("currency").includes(value)) {
+    throw createError("Enter a supported three-letter currency code");
   }
+  return value;
+}
+
+async function getPrimaryCurrency() {
+  const { primary } = await loadWithPrimary();
+  return primary ? primary.currency.toUpperCase() : null;
 }
 
 async function listAll() {
@@ -115,7 +118,11 @@ async function listAll() {
 }
 
 async function listActiveCountries() {
-  return repository.findActiveCountries();
+  const countries = await listAll();
+  return countries.filter(row => row.isActive).map(
+    ({ _id, country, countryCode, currency, locale, flag, isActive, isPrimary }) =>
+      ({ _id, country, countryCode, currency, locale, flag, isActive, isPrimary })
+  );
 }
 
 async function getById(id) {
@@ -142,13 +149,12 @@ async function createCountry(data) {
 
   const { countries, primary } = await loadWithPrimary();
 
-  const currency = data.currency.toUpperCase();
+  const currency = validateCurrency(data.currency);
 
   let isPrimary = false;
   let exchangeRate;
 
   if (!primary) {
-    assertBaseCurrency(currency);
     isPrimary = true;
     exchangeRate = 1;
   } else if (
@@ -251,7 +257,7 @@ async function updateCountry(id, data) {
   ).toUpperCase();
 
   if (updates.currency) {
-    updates.currency = nextCurrency;
+    updates.currency = validateCurrency(nextCurrency);
   }
 
   let syncRate;
@@ -266,7 +272,9 @@ async function updateCountry(id, data) {
         );
       }
 
-      assertBaseCurrency(nextCurrency);
+      throw createError(
+        "The saved base currency cannot be edited. Use a separate store for a different base currency."
+      );
     }
 
     updates.isPrimary = true;
@@ -539,6 +547,7 @@ async function getShippingQuote({
 }
 
 module.exports = {
+  getPrimaryCurrency,
   listAll,
   listActiveCountries,
   getById,

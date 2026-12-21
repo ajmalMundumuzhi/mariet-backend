@@ -1,5 +1,4 @@
 const {
-  BASE_CURRENCY,
   normalizeCurrency,
   validateAmount,
   roundMoney,
@@ -59,7 +58,7 @@ function isEligibleItem(coupon, item) {
   return matchesProduct || matchesCategory;
 }
 
-function getItemAmounts(item, currency) {
+function getItemAmounts(item, currency, baseCurrency) {
   const quantity = Number(item.quantity);
 
   if (
@@ -72,7 +71,7 @@ function getItemAmounts(item, currency) {
   const subtotalAUD = calculateItemSubtotal(
     item.unitPriceAUD,
     quantity,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const subtotal = calculateItemSubtotal(
@@ -92,7 +91,8 @@ function calculateCouponDiscount({
   items,
   shippingChargeAUD = 0,
   shippingCharge,
-  currency = BASE_CURRENCY,
+  baseCurrency: suppliedBase,
+  currency,
   exchangeRate = 1
 }) {
   if (!coupon) {
@@ -103,8 +103,11 @@ function calculateCouponDiscount({
     throw makeError("Your cart is empty");
   }
 
-  const selectedCurrency =
-    normalizeCurrency(currency);
+  const baseCurrency = normalizeCurrency(suppliedBase || coupon.baseCurrency);
+  if (coupon.baseCurrency !== baseCurrency) {
+    throw makeError("Coupon currency does not match the store currency", 409);
+  }
+  const selectedCurrency = normalizeCurrency(currency ?? baseCurrency);
 
   const rate = Number(exchangeRate);
 
@@ -113,17 +116,17 @@ function calculateCouponDiscount({
   }
 
   if (
-    selectedCurrency === BASE_CURRENCY &&
+    selectedCurrency === baseCurrency &&
     rate !== 1
   ) {
     throw makeError(
-      "AUD exchange rate must be 1"
+      "Primary currency exchange rate must be 1"
     );
   }
 
   const baseShipping = roundMoney(
     shippingChargeAUD,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const convertedShipping =
@@ -141,7 +144,8 @@ function calculateCouponDiscount({
   const itemAmounts = items.map(item => ({
     ...getItemAmounts(
       item,
-      selectedCurrency
+      selectedCurrency,
+      baseCurrency
     ),
     eligible: isEligibleItem(
       coupon,
@@ -153,7 +157,7 @@ function calculateCouponDiscount({
     itemAmounts.map(
       item => item.subtotalAUD
     ),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const subtotal = sumMoney(
@@ -177,7 +181,7 @@ function calculateCouponDiscount({
     eligibleItems.map(
       item => item.subtotalAUD
     ),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const eligibleSubtotal = sumMoney(
@@ -189,7 +193,7 @@ function calculateCouponDiscount({
 
   const minimumOrderAmountAUD = roundMoney(
     coupon.minimumOrderAmount ?? 0,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const minimumOrderAmount = convertMoney(
@@ -212,7 +216,7 @@ function calculateCouponDiscount({
       ? null
       : roundMoney(
           coupon.maximumDiscountAmount,
-          BASE_CURRENCY
+          baseCurrency
         );
 
   const maximumDiscountAmount =
@@ -247,7 +251,7 @@ function calculateCouponDiscount({
       discountAmountAUD = roundMoney(
         eligibleSubtotalAUD *
           discountValue / 100,
-        BASE_CURRENCY
+        baseCurrency
       );
 
       discountAmount = roundMoney(
@@ -268,7 +272,7 @@ function calculateCouponDiscount({
 
       discountAmountAUD = roundMoney(
         discountValue,
-        BASE_CURRENCY
+        baseCurrency
       );
 
       discountAmount = convertMoney(
@@ -328,7 +332,7 @@ function calculateCouponDiscount({
       discountAmountAUD,
       eligibleSubtotalAUD
     ),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   discountAmount = roundMoney(
@@ -344,7 +348,7 @@ function calculateCouponDiscount({
       shippingDiscountAUD,
       baseShipping
     ),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   shippingDiscount = roundMoney(
@@ -358,7 +362,7 @@ function calculateCouponDiscount({
   const discountedSubtotalAUD = subtractMoney(
     subtotalAUD,
     discountAmountAUD,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const discountedSubtotal = subtractMoney(
@@ -370,7 +374,7 @@ function calculateCouponDiscount({
   const finalShippingChargeAUD = subtractMoney(
     baseShipping,
     shippingDiscountAUD,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const finalShippingCharge = subtractMoney(
@@ -384,7 +388,7 @@ function calculateCouponDiscount({
       discountAmountAUD,
       shippingDiscountAUD
     ],
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const totalDiscount = sumMoney(
@@ -400,7 +404,7 @@ function calculateCouponDiscount({
       discountedSubtotalAUD,
       finalShippingChargeAUD
     ],
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const totalAmount = sumMoney(
@@ -417,7 +421,7 @@ function calculateCouponDiscount({
     discountType: coupon.discountType,
     discountValue,
 
-    baseCurrency: BASE_CURRENCY,
+    baseCurrency,
     currency: selectedCurrency,
     exchangeRate: rate,
 

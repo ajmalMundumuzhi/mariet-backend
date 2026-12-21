@@ -6,7 +6,6 @@ const Address = require("../../models/Address");
 const User = require("../../models/User");
 
 const {
-  BASE_CURRENCY,
   normalizeCurrency,
   roundMoney,
   convertMoney,
@@ -88,8 +87,10 @@ function calculateOrderTotals(
   orderItems,
   shippingRate,
   exchangeRate,
-  currency
+  currency,
+  storeCurrency
 ) {
+  const baseCurrency = normalizeCurrency(storeCurrency);
   const selectedCurrency =
     normalizeCurrency(currency);
 
@@ -113,21 +114,21 @@ function calculateOrderTotals(
       ) {
         return roundMoney(
           item.subtotalAUD,
-          BASE_CURRENCY
+          baseCurrency
         );
       }
 
       return roundMoney(
         Number(item.subtotal) / rate,
-        BASE_CURRENCY
+        baseCurrency
       );
     }),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const shippingChargeAUD = roundMoney(
     shippingRate,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const subtotal = sumMoney(
@@ -150,7 +151,7 @@ function calculateOrderTotals(
         subtotalAUD,
         shippingChargeAUD
       ],
-      BASE_CURRENCY
+      baseCurrency
     ),
 
     subtotal,
@@ -380,6 +381,7 @@ async function createOrder(data) {
       if (data.couponCode) {
         reservation =
           await reserveCouponForOrder({
+            baseCurrency: pricing.baseCurrency,
             code: data.couponCode,
 
             customerId,
@@ -569,8 +571,7 @@ async function createOrder(data) {
         shippingSlab:
           pricing.shippingSlab,
 
-        baseCurrency:
-          BASE_CURRENCY,
+        baseCurrency: pricing.baseCurrency,
 
         currency,
 

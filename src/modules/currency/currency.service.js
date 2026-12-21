@@ -1,3 +1,4 @@
+const { convertMoney } = require("../../utils/money");
 const shippingService = require("../shipping/shipping.service");
 const CurrencyRate = require("../../models/CurrencyRate");
 
@@ -343,9 +344,7 @@ async function convertAmount(
   return {
     baseAmount: amount,
     baseCurrency,
-    convertedAmount: Number(
-      (amount * exchangeRate).toFixed(2)
-    ),
+    convertedAmount: convertMoney(amount, exchangeRate, selectedCurrency),
     currency: selectedCurrency,
     exchangeRate,
     rateDate: data.rateDate,
@@ -359,9 +358,9 @@ async function refreshCurrencyRates() {
 }
 
 async function getBaseCurrency() {
-  const data = await getRates();
-
-  return data.baseCurrency;
+  const base = await shippingService.getPrimaryCurrency();
+  if (!base) throw createError("Configure a primary shipping country first", 409);
+  return normalizeCurrency(base);
 }
 
 module.exports = {

@@ -1,18 +1,23 @@
 const CurrencyRate = require("../../models/CurrencyRate");
 const ShippingRate = require("../../models/ShippingRate");
 
+const { getPrimaryCurrency } = require("../shipping/shipping.service");
+
 async function findRates() {
-  return CurrencyRate.findOne({ key: "AUD" }).lean();
+  const base = await getPrimaryCurrency();
+  if (!base) return null;
+  return CurrencyRate.findOne({ key: base }).lean();
 }
 
 async function findConfiguredCurrencies() {
+  const base = await getPrimaryCurrency();
   const currencies = await ShippingRate.distinct("currency", {
     isActive: true
   });
 
   return [
     ...new Set([
-      "AUD",
+      ...(base ? [base] : []),
       ...currencies
         .map(currency => String(currency).trim().toUpperCase())
         .filter(currency => /^[A-Z]{3}$/.test(currency))
@@ -21,18 +26,20 @@ async function findConfiguredCurrencies() {
 }
 
 async function saveRates(data) {
+  const base = await getPrimaryCurrency();
+  if (!base || data.baseCurrency !== base) throw new Error("Invalid rate base");
   return CurrencyRate.findOneAndUpdate(
-    { key: "AUD" },
+    { key: base },
     {
       $set: {
-        baseCurrency: "AUD",
+        baseCurrency: base,
         rates: data.rates,
         rateDate: data.rateDate,
         fetchedAt: new Date(),
         provider: "Frankfurter"
       },
       $setOnInsert: {
-        key: "AUD"
+        key: base
       }
     },
     {

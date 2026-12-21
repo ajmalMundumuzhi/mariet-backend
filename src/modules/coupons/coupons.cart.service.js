@@ -4,7 +4,6 @@ const Category = require("../../models/Category");
 const ShippingRate = require("../../models/ShippingRate");
 
 const {
-  BASE_CURRENCY,
   normalizeCurrency,
   roundMoney,
   convertMoney,
@@ -195,6 +194,7 @@ async function getProductCategoryIds(
 }
 
 async function getCartItems({
+  baseCurrency,
   items,
   countryCode,
   currency,
@@ -381,12 +381,12 @@ async function getCartItems({
 
     const unitPriceAUD = roundMoney(
       unitPrice / rate,
-      BASE_CURRENCY
+      baseCurrency
     );
 
     const subtotalAUD = roundMoney(
       subtotal / rate,
-      BASE_CURRENCY
+      baseCurrency
     );
 
     const categoryIds =
@@ -448,6 +448,7 @@ async function getCartItems({
 }
 
 function calculateCartShipping({
+  baseCurrency,
   countryConfig,
   city,
   totalWeightGrams,
@@ -493,7 +494,7 @@ function calculateCartShipping({
 
   const shippingChargeAUD = roundMoney(
     rate,
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const shippingCharge = convertMoney(
@@ -530,12 +531,9 @@ async function buildCartPricing({
   country,
   countryCode,
   city = "",
-  currency = BASE_CURRENCY,
+  currency,
   session = null
 }) {
-  const selectedCurrency =
-    normalizeCurrency(currency);
-
   const countryConfig =
     await getCountryConfiguration(
       country || countryCode,
@@ -562,6 +560,8 @@ async function buildCartPricing({
       countryConfig.currency
     );
 
+  const selectedCurrency = normalizeCurrency(currency ?? configuredCurrency);
+
   if (
     configuredCurrency !== selectedCurrency
   ) {
@@ -576,15 +576,7 @@ async function buildCartPricing({
       selectedCurrency
     );
 
-  if (
-    currencyData.baseCurrency !==
-    BASE_CURRENCY
-  ) {
-    throw makeError(
-      "Invalid base currency configuration",
-      503
-    );
-  }
+  const baseCurrency = normalizeCurrency(currencyData.baseCurrency);
 
   const exchangeRate = Number(
     currencyData.exchangeRate ??
@@ -602,16 +594,17 @@ async function buildCartPricing({
   }
 
   if (
-    selectedCurrency === BASE_CURRENCY &&
+    selectedCurrency === baseCurrency &&
     exchangeRate !== 1
   ) {
     throw makeError(
-      "Invalid AUD exchange rate",
+      "Invalid primary currency exchange rate",
       503
     );
   }
 
   const cart = await getCartItems({
+    baseCurrency,
     items,
 
     countryCode:
@@ -626,6 +619,7 @@ async function buildCartPricing({
 
   const shipping =
     calculateCartShipping({
+      baseCurrency,
       countryConfig,
       city,
 
@@ -642,7 +636,7 @@ async function buildCartPricing({
     cart.items.map(
       item => item.subtotalAUD
     ),
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const subtotal = sumMoney(
@@ -657,7 +651,7 @@ async function buildCartPricing({
       subtotalAUD,
       shipping.shippingChargeAUD
     ],
-    BASE_CURRENCY
+    baseCurrency
   );
 
   const totalAmount = sumMoney(
@@ -669,7 +663,7 @@ async function buildCartPricing({
   );
 
   return {
-    baseCurrency: BASE_CURRENCY,
+    baseCurrency,
 
     currency: selectedCurrency,
 
@@ -732,6 +726,7 @@ async function validateCartCoupon(
     coupon,
     calculation
   } = await evaluateCoupon({
+    baseCurrency: pricing.baseCurrency,
     code: parsed.code,
 
     customerId,
@@ -771,8 +766,7 @@ async function validateCartCoupon(
         coupon.discountAmount,
 
       baseCurrency:
-        coupon.baseCurrency ||
-        BASE_CURRENCY
+        pricing.baseCurrency
     },
 
     ...calculation,

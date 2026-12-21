@@ -132,6 +132,10 @@ const shippingRateSchema = new mongoose.Schema(
 
 shippingRateSchema.index({ countryCode: 1 }, { unique: true });
 shippingRateSchema.index({ country: 1 });
+shippingRateSchema.index(
+  { isPrimary: 1 },
+  { unique: true, partialFilterExpression: { isPrimary: true }, name: "one_primary_country" }
+);
 
 module.exports =
   mongoose.models.ShippingRate ||

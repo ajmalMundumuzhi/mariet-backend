@@ -48,7 +48,7 @@ const validateCartCouponSchema = z.object({
   code: couponCodeSchema,
 
   currency:
-    currencyCodeSchema.default("AUD"),
+    currencyCodeSchema.optional(),
 
   country: z.string()
     .trim()

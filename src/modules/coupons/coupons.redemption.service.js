@@ -170,7 +170,8 @@ async function reserveCouponForOrder({
   items,
   shippingChargeAUD = 0,
   shippingCharge,
-  currency = "AUD",
+  baseCurrency,
+  currency,
   exchangeRate = 1,
   reservationExpiresAt,
   session
@@ -245,6 +246,7 @@ async function reserveCouponForOrder({
 
   const calculation =
     calculateCouponDiscount({
+      baseCurrency,
       coupon,
       items,
       shippingChargeAUD,

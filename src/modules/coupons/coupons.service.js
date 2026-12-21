@@ -1,4 +1,5 @@
 ﻿const mongoose = require("mongoose");
+const { getBaseCurrency } = require("../currency/currency.service");
 const Coupon = require("../../models/Coupon");
 const Product = require("../../models/Product");
 const Category = require("../../models/Category");
@@ -187,7 +188,7 @@ function formatPublicCoupon(coupon) {
     description: coupon.description,
     discountType: coupon.discountType,
     discountAmount: coupon.discountAmount,
-    baseCurrency: coupon.baseCurrency || "AUD",
+    baseCurrency: coupon.baseCurrency,
     minimumOrderAmount:
       coupon.minimumOrderAmount ?? 0,
     maximumDiscountAmount:
@@ -213,7 +214,8 @@ async function listCoupons(includeAll = false) {
     getPublicCouponFilter()
   );
 
-  return coupons.map(formatPublicCoupon);
+  const base = await getBaseCurrency();
+  return coupons.filter(row => row.baseCurrency === base).map(formatPublicCoupon);
 }
 
 async function getCoupon(
@@ -261,7 +263,8 @@ async function createCoupon(data) {
   await validateReferences(parsed);
 
   try {
-    return await repository.create(parsed);
+    const baseCurrency = await getBaseCurrency();
+    return await repository.create({ ...parsed, baseCurrency });
   } catch (error) {
     if (error.code === 11000) {
       throw makeError(
@@ -429,7 +432,8 @@ async function evaluateCoupon({
   items,
   shippingChargeAUD = 0,
   shippingCharge,
-  currency = "AUD",
+  baseCurrency,
+  currency,
   exchangeRate = 1,
   session = null
 }) {
@@ -441,6 +445,7 @@ async function evaluateCoupon({
 
   const calculation =
     calculateCouponDiscount({
+      baseCurrency,
       coupon,
       items,
       shippingChargeAUD,

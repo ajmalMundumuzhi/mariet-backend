@@ -1,5 +1,6 @@
 
 const crypto = require("crypto");
+const { getPrimaryCurrency } = require("../shipping/shipping.service");
 const repository = require("./payment.settings.repository");
 
 const ALGORITHM = "aes-256-gcm";
@@ -65,7 +66,9 @@ function decryptSecret(value) {
 }
 
 async function getOrCreateSettings() {
-  return repository.findSettings();
+  const settings = await repository.findSettings();
+  settings.defaultCurrency = await getPrimaryCurrency();
+  return settings;
 }
 
 function formatAdminSettings(settings) {
@@ -155,9 +158,7 @@ async function updatePaymentSettings(data) {
     };
   }
 
-  if (data.defaultCurrency) {
-    updateData.defaultCurrency = data.defaultCurrency;
-  }
+  updateData.defaultCurrency = settings.defaultCurrency;
 
   const resultingCod = {
     ...settings.cod,

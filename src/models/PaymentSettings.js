@@ -51,7 +51,7 @@ const paymentSettingSchema = new mongoose.Schema(
     },
     defaultCurrency: {
       type: String,
-      default: "AUD",
+      default: null,
       uppercase: true,
       trim: true
     }

@@ -13,7 +13,6 @@ const {
 } = require("../../utils/market");
 
 const {
-  BASE_CURRENCY,
   normalizeCurrency,
   roundMoney,
   convertMoney,
@@ -286,7 +285,7 @@ async function createCodOrder(userId, data) {
         Number(
           settings.cod.additionalCharge ?? 0
         ),
-        BASE_CURRENCY
+        checkout.baseCurrency
       );
 
       const additionalCharge = convertMoney(
@@ -300,7 +299,7 @@ async function createCodOrder(userId, data) {
           checkout.shippingChargeAUD,
           additionalChargeAUD
         ],
-        BASE_CURRENCY
+        checkout.baseCurrency
       );
 
       const shippingCharge = sumMoney(
@@ -316,7 +315,7 @@ async function createCodOrder(userId, data) {
           checkout.subtotalAUD,
           shippingChargeAUD
         ],
-        BASE_CURRENCY
+        checkout.baseCurrency
       );
 
       const totalAmount = sumMoney(

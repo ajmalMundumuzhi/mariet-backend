@@ -59,8 +59,10 @@ const couponRedemptionSchema = new mongoose.Schema(
 
     baseCurrency: {
       type: String,
-      enum: ["AUD"],
-      default: "AUD",
+      required: true,
+      uppercase: true,
+      trim: true,
+      match: /^[A-Z]{3}$/,
       immutable: true
     },
 

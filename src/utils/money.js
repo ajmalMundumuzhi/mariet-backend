@@ -1,5 +1,3 @@
-const BASE_CURRENCY = "AUD";
-
 const ZERO_DECIMAL_CURRENCIES = new Set([
   "BIF",
   "CLP",
@@ -21,13 +19,15 @@ const ZERO_DECIMAL_CURRENCIES = new Set([
 
 const THREE_DECIMAL_CURRENCIES = new Set([
   "BHD",
+  "IQD",
+  "LYD",
   "JOD",
   "KWD",
   "OMR",
   "TND"
 ]);
 
-function normalizeCurrency(currency = BASE_CURRENCY) {
+function normalizeCurrency(currency) {
   const value = String(currency).trim().toUpperCase();
 
   if (!/^[A-Z]{3}$/.test(value)) {
@@ -37,7 +37,7 @@ function normalizeCurrency(currency = BASE_CURRENCY) {
   return value;
 }
 
-function getCurrencyDecimals(currency = BASE_CURRENCY) {
+function getCurrencyDecimals(currency) {
   const code = normalizeCurrency(currency);
 
   if (ZERO_DECIMAL_CURRENCIES.has(code)) {
@@ -61,7 +61,7 @@ function validateAmount(amount) {
   return value;
 }
 
-function toMinorUnits(amount, currency = BASE_CURRENCY) {
+function toMinorUnits(amount, currency) {
   const value = validateAmount(amount);
   const factor = 10 ** getCurrencyDecimals(currency);
   const result = Math.round(
@@ -75,7 +75,7 @@ function toMinorUnits(amount, currency = BASE_CURRENCY) {
   return result;
 }
 
-function fromMinorUnits(amount, currency = BASE_CURRENCY) {
+function fromMinorUnits(amount, currency) {
   const value = validateAmount(amount);
 
   if (!Number.isSafeInteger(value)) {
@@ -85,7 +85,7 @@ function fromMinorUnits(amount, currency = BASE_CURRENCY) {
   return value / 10 ** getCurrencyDecimals(currency);
 }
 
-function roundMoney(amount, currency = BASE_CURRENCY) {
+function roundMoney(amount, currency) {
   return fromMinorUnits(
     toMinorUnits(amount, currency),
     currency
@@ -95,7 +95,7 @@ function roundMoney(amount, currency = BASE_CURRENCY) {
 function convertMoney(
   amount,
   exchangeRate,
-  currency = BASE_CURRENCY
+  currency
 ) {
   const value = validateAmount(amount);
   const rate = Number(exchangeRate);
@@ -110,7 +110,7 @@ function convertMoney(
 function calculateItemSubtotal(
   unitPrice,
   quantity,
-  currency = BASE_CURRENCY
+  currency
 ) {
   const count = Number(quantity);
 
@@ -124,7 +124,7 @@ function calculateItemSubtotal(
   );
 }
 
-function sumMoney(amounts, currency = BASE_CURRENCY) {
+function sumMoney(amounts, currency) {
   const total = amounts.reduce(
     (sum, amount) => sum + toMinorUnits(amount, currency),
     0
@@ -136,7 +136,7 @@ function sumMoney(amounts, currency = BASE_CURRENCY) {
 function subtractMoney(
   amount,
   deduction,
-  currency = BASE_CURRENCY
+  currency
 ) {
   const total = toMinorUnits(amount, currency);
   const discount = toMinorUnits(deduction, currency);
@@ -148,7 +148,6 @@ function subtractMoney(
 }
 
 module.exports = {
-  BASE_CURRENCY,
   normalizeCurrency,
   getCurrencyDecimals,
   validateAmount,

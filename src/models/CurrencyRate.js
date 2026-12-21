@@ -5,13 +5,14 @@ const currencyRateSchema = new mongoose.Schema(
   {
     key: {
       type: String,
-      default: "AUD",
+      required: true,
       unique: true,
       immutable: true
     },
     baseCurrency: {
       type: String,
-      default: "AUD",
+      uppercase: true,
+      match: /^[A-Z]{3}$/,
       required: true
     },
     rates: {
