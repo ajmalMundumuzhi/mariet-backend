@@ -38,8 +38,8 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://shining-limegreen-pony-70.hostingersite.com",
-  "https://esteeofficial.com"
+  "https://purple-gull-472548.hostingersite.com",
+  "https://marietlareine.com"
 ];
 
 app.use(
