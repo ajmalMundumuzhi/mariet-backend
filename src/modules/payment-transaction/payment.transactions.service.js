@@ -500,10 +500,10 @@ async function createCheckoutSession(
 
                 product_data: {
                   name:
-                    `ESTEE Order ${order.orderNumber || order._id}`,
+                    "Mariet LaReine",
 
                   description:
-                    "ESTEE eyewear order"
+                    `Order ${order.orderNumber || order._id}`
                 },
 
                 unit_amount: amount
