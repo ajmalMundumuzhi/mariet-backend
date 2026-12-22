@@ -6,6 +6,7 @@ const upload = require("../../middleware/siteSettingsUpload");
 
 const router = express.Router();
 
+router.post("/contact", require("./contact"));
 router.get("/", controller.list);
 router.get("/:key", controller.getByKey);
 

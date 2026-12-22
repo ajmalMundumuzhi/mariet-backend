@@ -24,13 +24,13 @@ const transporter = smtpConfigured
     })
   : null;
 
-async function sendEmail({ to, subject, text, html, replyTo }) {
+async function sendEmail({ to, subject, text, html, replyTo, fromName }) {
   if (!transporter) {
     throw new Error("SMTP is not configured.");
   }
 
   return transporter.sendMail({
-    from: `"ADYA" <${process.env.SMTP_USER}>`,
+    from: { name: fromName || "ADYA", address: process.env.SMTP_USER },
     to,
     subject,
     text,
