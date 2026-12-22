@@ -1,3 +1,4 @@
+const { randomUUID } = require("node:crypto");
 
 const cloudinary = require("../config/cloudinary");
 const { Readable } = require("stream");
@@ -25,11 +26,10 @@ function uploadImage(buffer) {
 }
 
 function uploadSiteImage(buffer, assetType) {
+  if (!["logo", "favicon"].includes(assetType)) throw new Error("Invalid website asset type");
   return uploadToCloudinary(buffer, {
-    folder: "adya/site-settings",
-    public_id: assetType,
-    overwrite: true,
-    invalidate: true,
+    public_id: `mariet-lareine/site-settings/${assetType}-${randomUUID()}`,
+    overwrite: false,
     resource_type: "image",
     transformation: [{ quality: "auto", fetch_format: "auto" }],
   });

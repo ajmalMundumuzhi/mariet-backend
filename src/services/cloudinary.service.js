@@ -63,18 +63,7 @@ function deleteReviewVideo(publicId) {
   return deleteFromCloudinary(publicId, "video");
 }
 
-function uploadSiteImage(buffer, assetType) {
-  return uploadToCloudinary(buffer, {
-    folder: "adya/site-settings",
-    public_id: assetType,
-    overwrite: true,
-    invalidate: true,
-    resource_type: "image",
-    transformation: [
-      { quality: "auto", fetch_format: "auto" }
-    ]
-  });
-}
+const { uploadSiteImage } = require("../utils/uploadImage");
 
 module.exports = {
   uploadImage,
